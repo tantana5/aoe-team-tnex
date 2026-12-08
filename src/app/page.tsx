@@ -9,6 +9,16 @@ type Player = { id: number; name: string; score: number };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/** Vòng xoay loading nhỏ. */
+function Spinner({ className = "w-4 h-4" }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin ${className}`}
+    />
+  );
+}
+
 /** Custom searchable dropdown for picking a player. */
 function PlayerSearchSelect({
   players,
@@ -218,6 +228,7 @@ export default function Home() {
     null
   );
   const [latestMatch, setLatestMatch] = useState<SavedMatch | null>(null);
+  const [loadingLatest, setLoadingLatest] = useState(true);
 
   // Mỗi lần đổi thành phần 2 đội -> tăng "thế hệ". Kèo đã lưu chỉ được cập nhật lại
   // (khi bấm Chia TEAM lần nữa / Chia cách khác) nếu cùng thế hệ, ngược lại tạo kèo mới.
@@ -251,12 +262,15 @@ export default function Home() {
       loadLatestMatch();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Lỗi không xác định");
+      // không nạp kèo gần nhất khi lỗi -> tắt spinner của ô kèo
+      setLoadingLatest(false);
     } finally {
       setLoading(false);
     }
   };
 
   const loadLatestMatch = async () => {
+    setLoadingLatest(true);
     try {
       const res = await fetch("/api/matches/latest");
       const data = await res.json();
@@ -268,6 +282,8 @@ export default function Home() {
       }
     } catch {
       setLatestMatch(null);
+    } finally {
+      setLoadingLatest(false);
     }
   };
 
@@ -513,21 +529,37 @@ export default function Home() {
         </p>
       </header>
 
-      {latestMatch && (
+      {(loading || loadingLatest) ? (
         <div className="mb-6">
           <h2 className="font-semibold text-gray-800 mb-2">
             🕑 Kèo gần nhất đã lưu
           </h2>
-          <MatchScoreCard match={latestMatch} onUpdated={handleLatestUpdated} />
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-500 shadow-sm"
+          >
+            <Spinner className="w-5 h-5 text-blue-500" />
+            Đang tải kèo gần nhất...
+          </div>
         </div>
+      ) : (
+        latestMatch && (
+          <div className="mb-6">
+            <h2 className="font-semibold text-gray-800 mb-2">
+              🕑 Kèo gần nhất đã lưu
+            </h2>
+            <MatchScoreCard match={latestMatch} onUpdated={handleLatestUpdated} />
+          </div>
+        )
       )}
 
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <button
           onClick={fetchPlayers}
-          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium transition"
+          disabled={loading}
+          className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-70 disabled:cursor-wait text-white text-sm font-medium transition flex items-center gap-2"
         >
-          🔄 Tải lại danh sách
+          {loading ? <Spinner /> : "🔄"} Tải lại danh sách
         </button>
         <button
           onClick={handleAutoFill}
@@ -556,8 +588,18 @@ export default function Home() {
           </select>
         </div>
 
-        <span className="text-sm text-gray-600 self-center">
-          {loading ? "Đang tải..." : `${players.length} game thủ`}
+        <span
+          role={loading ? "status" : undefined}
+          className="text-sm text-gray-600 self-center flex items-center gap-2"
+        >
+          {loading ? (
+            <>
+              <Spinner className="w-4 h-4 text-blue-500" />
+              Đang tải danh sách player...
+            </>
+          ) : (
+            `${players.length} game thủ`
+          )}
         </span>
       </div>
 

@@ -5,6 +5,7 @@ import MatchScoreCard from "../components/MatchScoreCard";
 import Pagination from "../components/Pagination";
 import MatchCalendar from "../components/MatchCalendar";
 import type { SavedMatch } from "@/lib/types";
+import type { PlayerRecord } from "@/lib/players";
 
 const PAGE_SIZE = 10;
 
@@ -18,11 +19,26 @@ export default function HistoryPage() {
   const [page, setPage] = useState(1);
   const [view, setView] = useState<"list" | "calendar">("calendar");
 
+  // điểm hiện tại của player (bảng players), key theo id
+  const [currentPoints, setCurrentPoints] = useState<Map<number, number>>(new Map());
+
+  const loadPlayers = async () => {
+    try {
+      const res = await fetch("/api/players?all=1");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Lỗi tải danh sách player");
+      const list = (data.players ?? []) as PlayerRecord[];
+      setCurrentPoints(new Map(list.map((p) => [p.id, p.score])));
+    } catch {
+      // không có điểm hiện tại thì bảng lịch vẫn hiển thị bình thường
+    }
+  };
+
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/matches");
+      const [res] = await Promise.all([fetch("/api/matches"), loadPlayers()]);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Lỗi tải dữ liệu");
       // chỉ hiện kèo đã cập nhật tỷ số; server đã sắp xếp mới nhất trước
@@ -65,6 +81,8 @@ export default function HistoryPage() {
     setMatches((prev) =>
       prev.map((m) => (m.id === updated.id ? updated : m))
     );
+    // sửa tỷ số làm đổi điểm player -> tải lại điểm hiện tại
+    loadPlayers();
   };
 
   const clearFilter = () => {
@@ -152,7 +170,7 @@ export default function HistoryPage() {
           Không có kèo đấu nào đã có tỷ số phù hợp.
         </div>
       ) : view === "calendar" ? (
-        <MatchCalendar matches={filtered} />
+        <MatchCalendar matches={filtered} currentPoints={currentPoints} />
       ) : (
         <>
           {/* phân trang trên đầu danh sách */}

@@ -21,6 +21,7 @@ type Entry = {
 
 type Row = {
   key: string;
+  id: number | null;
   name: string;
   byDate: Map<string, Entry[]>;
   wins: number;
@@ -85,7 +86,15 @@ function buildTable(matches: SavedMatch[]) {
         const key = p.id !== null && p.id !== undefined ? `id:${p.id}` : `name:${p.name}`;
         let row = rows.get(key);
         if (!row) {
-          row = { key, name: p.name, byDate: new Map(), wins: 0, losses: 0, draws: 0 };
+          row = {
+            key,
+            id: typeof p.id === "number" ? p.id : null,
+            name: p.name,
+            byDate: new Map(),
+            wins: 0,
+            losses: 0,
+            draws: 0,
+          };
           rows.set(key, row);
         }
         row.name = p.name; // duyệt cũ -> mới nên giữ tên gần nhất
@@ -119,7 +128,14 @@ function buildTable(matches: SavedMatch[]) {
 const deltaColor = (d: number) =>
   d > 0 ? "text-emerald-600" : d < 0 ? "text-red-500" : "text-gray-400";
 
-export default function MatchCalendar({ matches }: { matches: SavedMatch[] }) {
+export default function MatchCalendar({
+  matches,
+  currentPoints,
+}: {
+  matches: SavedMatch[];
+  /** điểm hiện tại theo id player (bảng players) */
+  currentPoints?: Map<number, number>;
+}) {
   const { dates, matchesPerDate, players } = useMemo(
     () => buildTable(matches),
     [matches]
@@ -155,7 +171,12 @@ export default function MatchCalendar({ matches }: { matches: SavedMatch[] }) {
               <th
                 className={`${nameCol} top-0 z-30 bg-gray-100 border-b-2 border-b-gray-400 px-2 py-1 text-left font-semibold text-gray-700 min-w-[110px]`}
               >
-                Player
+                <div className="flex items-center">
+                  Player
+                  <span className="ml-auto pl-2 font-normal text-[10px] text-gray-500">
+                    Điểm
+                  </span>
+                </div>
               </th>
               {dates.map((d) => {
                 const { main, year } = formatDay(d);
@@ -182,12 +203,25 @@ export default function MatchCalendar({ matches }: { matches: SavedMatch[] }) {
                 <td
                   className={`${nameCol} z-10 bg-white group-hover:bg-blue-50 border-b border-b-gray-200 px-2 py-0.5 whitespace-nowrap`}
                 >
-                  <span className="font-medium text-gray-900">{p.name}</span>
-                  <span className="ml-1.5 text-[10px] text-gray-500">
-                    <span className="text-emerald-600">{p.wins}T</span>
-                    <span className="text-red-600">·{p.losses}B</span>
-                    {p.draws > 0 && <span>·{p.draws}H</span>}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-medium text-gray-900">{p.name}</span>
+                    <span className="text-[10px] text-gray-500">
+                      <span className="text-emerald-600">{p.wins}T</span>
+                      <span className="text-red-600">·{p.losses}B</span>
+                      {p.draws > 0 && <span>·{p.draws}H</span>}
+                    </span>
+                    {(() => {
+                      const pts = p.id !== null ? currentPoints?.get(p.id) : undefined;
+                      return (
+                        <span
+                          title="Điểm hiện tại"
+                          className="ml-auto pl-1 font-mono font-semibold text-blue-700"
+                        >
+                          {pts === undefined ? "–" : round2(pts)}
+                        </span>
+                      );
+                    })()}
+                  </div>
                 </td>
                 {dates.map((d) => {
                   const entries = p.byDate.get(d);
