@@ -115,6 +115,18 @@ export function pointDeltaFor(winsA: number | null, winsB: number | null): Point
   return winner === "A" ? { team1: step, team2: -step } : { team1: -step, team2: step };
 }
 
+/** Tiền phạt (VNĐ) mỗi player phải nộp theo điểm bị trừ trong 1 kèo: -0.1 = 10k, -0.2 = 30k, -0.5 = 50k. */
+const FEE_BY_PENALTY: Record<string, number> = {
+  "0.1": 10,
+  "0.2": 30,
+  "0.5": 50,
+};
+
+function feeForDelta(delta: number): number {
+  if (!(delta < 0)) return 0;
+  return FEE_BY_PENALTY[String(round2(-delta))] ?? 0;
+}
+
 /** Đọc hết các dòng (tự phân trang theo PAGE_SIZE). */
 async function fetchAll<T>(
   query: (
@@ -297,14 +309,17 @@ export async function getPlayerStats(): Promise<{
   ]);
 
   const winnerByMatch = new Map<number, "A" | "B">();
+  const deltaByMatch = new Map<number, PointDelta>();
   for (const r of rows) {
-    const w = scoresOf(r).winner;
+    const { winsA, winsB, winner: w } = scoresOf(r);
     if (w === "A" || w === "B") winnerByMatch.set(Number(r.id), w);
+    // ưu tiên điểm đã thực sự áp dụng (data.pointDelta), kèo cũ thì tính lại theo tỷ số
+    deltaByMatch.set(Number(r.id), r.data?.pointDelta ?? pointDeltaFor(winsA, winsB));
   }
 
   // gom theo player_id để đổi tên player không làm tách thống kê
   const currentName = new Map(players.map((p) => [Number(p.id), p.name]));
-  const acc = new Map<string, { name: string; played: number; wins: number }>();
+  const acc = new Map<string, { name: string; played: number; wins: number; paid: number }>();
   const counted = new Set<number>();
 
   for (const h of history) {
@@ -316,11 +331,13 @@ export async function getPlayerStats(): Promise<{
     const pid = h.player_id === null ? null : Number(h.player_id);
     const key = pid !== null ? `id:${pid}` : `name:${h.player_name ?? ""}`;
     const name = (pid !== null && currentName.get(pid)) || h.player_name || "?";
-    const cur = acc.get(key) ?? { name, played: 0, wins: 0 };
+    const cur = acc.get(key) ?? { name, played: 0, wins: 0, paid: 0 };
     cur.played += 1;
     if ((winner === "A" && h.team === 1) || (winner === "B" && h.team === 2)) {
       cur.wins += 1;
     }
+    const delta = deltaByMatch.get(matchId);
+    if (delta) cur.paid += feeForDelta(h.team === 1 ? delta.team1 : delta.team2);
     acc.set(key, cur);
   }
 
@@ -331,6 +348,7 @@ export async function getPlayerStats(): Promise<{
     wins: s.wins,
     losses: s.played - s.wins,
     winRate: s.played > 0 ? s.wins / s.played : 0,
+    paid: s.paid,
   }));
 
   return { stats, countedMatches: counted.size };

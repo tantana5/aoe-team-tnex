@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import MatchScoreCard from "../components/MatchScoreCard";
 import Pagination from "../components/Pagination";
+import MatchCalendar from "../components/MatchCalendar";
 import type { SavedMatch } from "@/lib/types";
 
 const PAGE_SIZE = 10;
@@ -15,6 +16,7 @@ export default function HistoryPage() {
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<"list" | "calendar">("calendar");
 
   const load = async () => {
     setLoading(true);
@@ -80,6 +82,26 @@ export default function HistoryPage() {
 
       {/* bộ lọc */}
       <div className="flex flex-wrap items-end gap-3 mb-6">
+        <div className="inline-flex rounded-lg border border-gray-300 bg-white p-0.5 text-sm">
+          {(
+            [
+              ["calendar", "📅 Calendar"],
+              ["list", "📋 List"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              className={`px-3 py-1.5 rounded-md transition ${
+                view === v
+                  ? "bg-blue-600 text-white"
+                  : "text-gray-700 hover:bg-gray-100"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div>
           <label className="block text-xs text-gray-500 mb-1">Từ ngày</label>
           <input
@@ -129,6 +151,8 @@ export default function HistoryPage() {
         <div className="rounded-xl border border-gray-300 bg-white shadow-sm p-8 text-center text-gray-500">
           Không có kèo đấu nào đã có tỷ số phù hợp.
         </div>
+      ) : view === "calendar" ? (
+        <MatchCalendar matches={filtered} />
       ) : (
         <>
           {/* phân trang trên đầu danh sách */}

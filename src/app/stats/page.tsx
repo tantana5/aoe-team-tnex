@@ -4,15 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import type { PlayerStat } from "@/lib/types";
 import StatBarChart, { type ChartDatum } from "../components/StatBarChart";
 
+type SortKey = "winRate" | "wins" | "played" | "paid";
+
 export default function StatsPage() {
   const [rawStats, setRawStats] = useState<PlayerStat[]>([]);
   const [countedMatches, setCountedMatches] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<"winRate" | "wins" | "played">(
-    "winRate"
-  );
-  const [view, setView] = useState<"chart" | "table">("chart");
+  const [sortBy, setSortBy] = useState<SortKey>("paid");
+  const [view, setView] = useState<"chart" | "table">("table");
 
   const load = async () => {
     setLoading(true);
@@ -40,6 +40,10 @@ export default function StatsPage() {
     list.sort((a, b) => {
       if (sortBy === "wins") return b.wins - a.wins;
       if (sortBy === "played") return b.played - a.played;
+      if (sortBy === "paid") {
+        if (b.paid !== a.paid) return (b.paid ?? 0) - (a.paid ?? 0);
+        return b.played - a.played;
+      }
       // winRate, tie-break theo số trận
       if (b.winRate !== a.winRate) return b.winRate - a.winRate;
       return b.played - a.played;
@@ -64,6 +68,13 @@ export default function StatsPage() {
         display: String(s.played),
       }));
     }
+    if (sortBy === "paid") {
+      return stats.map((s) => ({
+        label: s.name,
+        value: s.paid ?? 0,
+        display: `${(s.paid ?? 0).toLocaleString("vi-VN")}đ`,
+      }));
+    }
     // winRate
     return stats.map((s) => ({
       label: s.name,
@@ -77,6 +88,8 @@ export default function StatsPage() {
       ? "bg-blue-500"
       : sortBy === "played"
       ? "bg-indigo-500"
+      : sortBy === "paid"
+      ? "bg-amber-500"
       : "bg-emerald-500";
 
   const chartTitle =
@@ -84,6 +97,8 @@ export default function StatsPage() {
       ? "Số trận thắng"
       : sortBy === "played"
       ? "Số trận đã chơi"
+      : sortBy === "paid"
+      ? "Số tiền đã cống nạp"
       : "Tỷ lệ thắng";
 
   return (
@@ -93,16 +108,19 @@ export default function StatsPage() {
         Tỷ lệ thắng của từng game thủ, tính trên {countedMatches} kèo đã có kết
         quả.
       </p>
+      <p className="text-gray-500 text-xs -mt-4 mb-6">
+        💰 Tiền cống nạp mỗi kèo thua: bị trừ -0.1 điểm nộp 10.000đ, -0.2 điểm
+        nộp 30.000đ, -0.5 điểm nộp 50.000đ.
+      </p>
 
       <div className="flex flex-wrap items-center gap-3 mb-6">
         <span className="text-sm text-gray-600">Sắp xếp theo:</span>
         <select
           value={sortBy}
-          onChange={(e) =>
-            setSortBy(e.target.value as "winRate" | "wins" | "played")
-          }
+          onChange={(e) => setSortBy(e.target.value as SortKey)}
           className="bg-white border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
         >
+          <option value="paid">Số tiền đã cống nạp</option>
           <option value="winRate">Tỷ lệ thắng</option>
           <option value="wins">Số trận thắng</option>
           <option value="played">Số trận đã chơi</option>
@@ -168,6 +186,7 @@ export default function StatsPage() {
                 <th className="py-3 px-4 text-center">Thắng</th>
                 <th className="py-3 px-4 text-center">Thua</th>
                 <th className="py-3 px-4">Tỷ lệ thắng</th>
+                <th className="py-3 px-4 text-right">Đã nộp</th>
               </tr>
             </thead>
             <tbody>
@@ -201,6 +220,9 @@ export default function StatsPage() {
                         {Math.round(s.winRate * 100)}%
                       </span>
                     </div>
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono text-amber-600 whitespace-nowrap">
+                    {(s.paid ?? 0).toLocaleString("vi-VN")}k
                   </td>
                 </tr>
               ))}

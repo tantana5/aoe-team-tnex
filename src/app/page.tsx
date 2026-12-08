@@ -427,12 +427,12 @@ export default function Home() {
 
   const buildShareText = (r: BalanceResult) => {
     const lines: string[] = [];
-    lines.push(`⚔️ KẾT QUẢ CHIA ĐỘI (${teamSize}v${teamSize})`);
+    lines.push(`⚔️ KẾT QUẢ CHIA TEAM (${teamSize}v${teamSize})`);
     lines.push("");
-    lines.push(`🔵 Đội 1 (tổng ${round2(r.scoreA)}):`);
+    lines.push(`🔵 Team 1 (tổng ${round2(r.scoreA)}):`);
     r.teamA.forEach((p) => lines.push(`  - ${p.name} (${p.score})`));
     lines.push("");
-    lines.push(`🔴 Đội 2 (tổng ${round2(r.scoreB)}):`);
+    lines.push(`🔴 Team 2 (tổng ${round2(r.scoreB)}):`);
     r.teamB.forEach((p) => lines.push(`  - ${p.name} (${p.score})`));
     lines.push("");
     lines.push(`📊 Chênh lệch: ${r.diff}`);
@@ -440,11 +440,11 @@ export default function Home() {
       lines.push("⚖️ Chấp quân:");
       r.handicaps.forEach((h) =>
         lines.push(
-          `  - ${h.name} (${h.team === "A" ? "Đội 1" : "Đội 2"}) cầm ${h.civ}`
+          `  - ${h.name} (${h.team === "A" ? "Team 1" : "Team 2"}) cầm ${h.civ}`
         )
       );
     } else {
-      lines.push("✅ Hai đội cân bằng, không cần chấp quân.");
+      lines.push("✅ Hai team cân bằng, đếch cần chấp quân.");
     }
     return lines.join("\n");
   };
@@ -503,7 +503,7 @@ export default function Home() {
           ⚔️ Chia Team AOE Tnex
         </h1>
         <p className="text-gray-600 text-sm">
-          Chọn thành viên mỗi đội, hệ thống gợi ý chia team cân bằng nhất. Mỗi lần
+          Chọn thành viên mỗi team, hệ thống gợi ý chia team cân bằng nhất. Mỗi lần
           chia team, kèo được lưu nháp (chưa vào lịch sử); khi nhập tỷ số, kèo mới
           được lưu vào lịch sử và cộng/trừ điểm player. Quản lý danh sách ở trang{" "}
           <a className="text-blue-600 hover:underline" href="/players">
@@ -581,7 +581,7 @@ export default function Home() {
             >
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold text-gray-900">
-                  {team === 0 ? "🔵 Đội 1" : "🔴 Đội 2"}
+                  {team === 0 ? "🔵 Team 1" : "🔴 Team 2"}
                 </h2>
                 <span className="text-sm font-mono px-3 py-1 rounded-full bg-white border border-gray-300 shadow-sm">
                   Tổng: {total}
@@ -636,7 +636,7 @@ export default function Home() {
         <section className="rounded-xl border border-gray-300 bg-white shadow-sm p-6">
           <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-between sm:items-center gap-3 mb-4">
             <h2 className="text-2xl font-bold text-gray-900">
-              📊 Kết quả ghép đội
+              📊 Kết quả ghép team
             </h2>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-sm text-gray-500">
@@ -685,10 +685,10 @@ export default function Home() {
 
           <div className="mb-4 flex flex-wrap gap-4 text-sm">
             <span className="px-3 py-1 rounded-full bg-blue-100 border border-blue-300 text-blue-800">
-              Tổng Đội 1: <strong>{round2(result.scoreA)}</strong>
+              Tổng Team 1: <strong>{round2(result.scoreA)}</strong>
             </span>
             <span className="px-3 py-1 rounded-full bg-red-100 border border-red-300 text-red-800">
-              Tổng Đội 2: <strong>{round2(result.scoreB)}</strong>
+              Tổng Team 2: <strong>{round2(result.scoreB)}</strong>
             </span>
             <span className="px-3 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-800">
               Chênh lệch: <strong>{result.diff}</strong>
@@ -702,19 +702,19 @@ export default function Home() {
                 {result.handicaps.map((h, i) => (
                   <li key={i}>
                     • <strong>{h.name}</strong> (
-                    {h.team === "A" ? "🔵 Đội 1" : "🔴 Đội 2"}) cầm{" "}
+                    {h.team === "A" ? "🔵 Team 1" : "🔴 Team 2"}) cầm{" "}
                     <strong>{h.civ}</strong>
                   </li>
                 ))}
               </ul>
               <div className="text-amber-700/80 text-xs mt-2">
                 Mỗi 1.0 điểm chênh lệch → 1 người yếu nhất cầm Shang; phần lẻ ≥
-                0.5 → người tiếp theo cầm Assyrian.
+                0.5 → người tiếp theo cầm quân tự chọn (khác Shang).
               </div>
             </div>
           ) : (
             <div className="mb-4 p-4 rounded-lg bg-green-50 border border-green-300 text-green-800 text-sm">
-              ✅ Hai đội cân bằng (chênh &lt; 0.5), không cần chấp quân.
+              ✅ Hai đội cân bằng (chênh &lt; 0.5), cần đếch gì chấp quân.
             </div>
           )}
 
@@ -722,9 +722,9 @@ export default function Home() {
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr className="border-b border-gray-300 text-left">
-                  <th className="py-2 px-3 text-blue-700">🔵 Đội 1</th>
+                  <th className="py-2 px-3 text-blue-700">🔵 Team 1</th>
                   <th className="py-2 px-3 text-blue-700 text-right">Điểm</th>
-                  <th className="py-2 px-3 text-red-700">🔴 Đội 2</th>
+                  <th className="py-2 px-3 text-red-700">🔴 Team 2</th>
                   <th className="py-2 px-3 text-red-700 text-right">Điểm</th>
                 </tr>
               </thead>

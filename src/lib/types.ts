@@ -34,4 +34,5 @@ export type PlayerStat = {
   wins: number;
   losses: number;
   winRate: number; // 0..1
+  paid: number; // tổng tiền đã nộp (VNĐ) theo điểm bị trừ: -0.1 = 10k, -0.2 = 30k, -0.5 = 50k
 };
