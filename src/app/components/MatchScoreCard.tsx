@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { compareLineup } from "@/lib/lineup";
 import type { SavedMatch } from "@/lib/types";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const formatDelta = (n: number) => (n > 0 ? `+${n}` : String(n));
+/** Giờ:phút theo giờ VN. */
+const formatTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 export default function MatchScoreCard({
   match,
@@ -31,6 +39,44 @@ export default function MatchScoreCard({
 
   const noScore = current.winsA === null || current.winsA === undefined;
 
+  /**
+   * Các kèo đã có tỷ số trong cùng ngày có đội hình giống hệt kèo này
+   * (kể cả đổi phía Đội 1/Đội 2). Lỗi mạng -> coi như không trùng.
+   */
+  const findDuplicates = async (): Promise<SavedMatch[]> => {
+    try {
+      const res = await fetch("/api/matches");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return [];
+      return ((data.matches ?? []) as SavedMatch[]).filter(
+        (m) =>
+          String(m.id) !== String(current.id) &&
+          m.winsA !== null &&
+          m.winsB !== null &&
+          m.matchDate === current.matchDate &&
+          compareLineup(m, current) !== null
+      );
+    } catch {
+      return [];
+    }
+  };
+
+  /** Hỏi xác nhận khi đã có kèo trùng. Trả về false nếu người dùng chọn Hủy. */
+  const confirmDuplicates = (dups: SavedMatch[]) => {
+    if (dups.length === 0) return true;
+    const lines = dups.map((d) => {
+      // tỷ số theo Đội 1/Đội 2 của kèo đang lưu
+      const swapped = compareLineup(current, d) === "swapped";
+      const s1 = swapped ? d.winsB : d.winsA;
+      const s2 = swapped ? d.winsA : d.winsB;
+      return `• Lúc ${formatTime(d.createdAt)}: Đội 1 ${s1} - ${s2} Đội 2`;
+    });
+    return window.confirm(
+      `⚠️ Ngày ${current.matchDate} đã có ${dups.length} kèo giống hệt đội hình này:\n` +
+        `${lines.join("\n")}\n\nCó thể kèo này đã được lưu rồi. Vẫn lưu tỷ số?`
+    );
+  };
+
   const handleUpdate = async () => {
     const a = scoreInput.a.trim();
     const b = scoreInput.b.trim();
@@ -39,6 +85,11 @@ export default function MatchScoreCard({
       return;
     }
     setSaving(true);
+    // chỉ kiểm tra kèo trùng khi lưu kèo nháp (lần đầu đưa kèo vào lịch sử)
+    if (current.isDraft && !confirmDuplicates(await findDuplicates())) {
+      setSaving(false);
+      return;
+    }
     try {
       const res = await fetch("/api/matches", {
         method: "PATCH",
